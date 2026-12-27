@@ -1,0 +1,59 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "todo.py"
+
+
+class TodoTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.data_file = Path(self.directory.name) / "tasks.json"
+
+    def run_command(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--file", str(self.data_file), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_add_list_done_and_remove(self):
+        self.assertEqual(self.run_command("list").stdout.strip(), "No tasks yet.")
+        self.assertEqual(self.run_command("add", "Buy milk").returncode, 0)
+        self.assertEqual(self.run_command("add", "Read a book").returncode, 0)
+        self.assertEqual(self.run_command("list").stdout.strip(), "1. [ ] Buy milk\n2. [ ] Read a book")
+        self.assertEqual(self.run_command("done", "1").returncode, 0)
+        self.assertEqual(self.run_command("list").stdout.strip(), "1. [x] Buy milk\n2. [ ] Read a book")
+        self.assertEqual(self.run_command("remove", "1").returncode, 0)
+        self.assertEqual(self.run_command("list").stdout.strip(), "2. [ ] Read a book")
+        self.assertEqual(json.loads(self.data_file.read_text()), [
+            {"id": 2, "title": "Read a book", "done": False}
+        ])
+
+    def test_invalid_task_id_does_not_change_data(self):
+        self.run_command("add", "Keep this task")
+        before = self.data_file.read_text()
+        result = self.run_command("done", "99")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("task 99 not found", result.stderr)
+        self.assertEqual(self.data_file.read_text(), before)
+
+    def test_empty_description_is_rejected(self):
+        result = self.run_command("add", "  ")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.data_file.exists())
+
+    def test_invalid_json_is_reported(self):
+        self.data_file.write_text("not json")
+        result = self.run_command("list")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot read tasks", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,67 @@
+"""A small, persistent command-line task list."""
+
+import argparse
+import json
+from pathlib import Path
+
+
+def load_tasks(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_tasks(path: Path, tasks: list[dict]) -> None:
+    path.write_text(json.dumps(tasks, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="A simple command-line task list")
+    parser.add_argument("--file", type=Path, default=Path("tasks.json"), help="task data file")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list", help="show all tasks")
+    add = commands.add_parser("add", help="add a task")
+    add.add_argument("title", help="task description")
+    for name in ("done", "remove"):
+        command = commands.add_parser(name, help=f"{name} a task")
+        command.add_argument("id", type=int, help="task number")
+    args = parser.parse_args()
+
+    try:
+        tasks = load_tasks(args.file)
+    except (OSError, ValueError) as exc:
+        parser.error(f"cannot read tasks: {exc}")
+
+    if args.command == "list":
+        if not tasks:
+            print("No tasks yet.")
+        for task in tasks:
+            mark = "x" if task["done"] else " "
+            print(f"{task['id']}. [{mark}] {task['title']}")
+        return
+
+    if args.command == "add":
+        if not args.title.strip():
+            parser.error("task description cannot be empty")
+        task_id = max((task["id"] for task in tasks), default=0) + 1
+        tasks.append({"id": task_id, "title": args.title.strip(), "done": False})
+        print(f"Added task {task_id}.")
+    else:
+        task = next((task for task in tasks if task["id"] == args.id), None)
+        if task is None:
+            parser.error(f"task {args.id} not found")
+        if args.command == "done":
+            task["done"] = True
+            print(f"Completed task {args.id}.")
+        else:
+            tasks.remove(task)
+            print(f"Removed task {args.id}.")
+
+    try:
+        save_tasks(args.file, tasks)
+    except OSError as exc:
+        parser.error(f"cannot save tasks: {exc}")
+
+
+if __name__ == "__main__":
+    main()

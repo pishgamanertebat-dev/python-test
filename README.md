@@ -1,19 +1,17 @@
-# Python Test
+# فهرست کارها
 
-یک ماشین‌حساب سادهٔ خط فرمان با پایتون؛ بدون نیاز به نصب کتابخانهٔ اضافی.
+یک برنامهٔ سادهٔ خط فرمان برای مدیریت کارها با پایتون ۳؛ بدون نیاز به نصب کتابخانهٔ اضافی.
 
 ## اجرا
 
-به پایتون ۳ نیاز دارید. نمونه:
-
 ```sh
-python3 calculator.py add 2 3
-# 5.0
-python3 calculator.py divide 10 2
-# 5.0
+python3 todo.py add "خرید نان"
+python3 todo.py list
+python3 todo.py done 1
+python3 todo.py remove 1
 ```
 
-عملیات‌های موجود: `add` (جمع)، `subtract` (تفریق)، `multiply` (ضرب) و `divide` (تقسیم).
+کارها در فایل `tasks.json` در پوشهٔ جاری ذخیره می‌شوند. برای انتخاب فایل دیگری، گزینهٔ `--file` را پیش از دستور بیاورید؛ مانند `python3 todo.py --file my-tasks.json list`. شمارهٔ هر کار در خروجی `list` نمایش داده می‌شود.
 
 ## اجرای تست‌ها
 
