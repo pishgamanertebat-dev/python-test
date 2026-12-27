@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import stat
 import tempfile
 from pathlib import Path
 
@@ -22,6 +24,8 @@ def load_tasks(path: Path) -> list[dict]:
 
 
 def save_tasks(path: Path, tasks: list[dict]) -> None:
+    path = path.resolve()
+    mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else None
     temporary = tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
     )
@@ -30,6 +34,8 @@ def save_tasks(path: Path, tasks: list[dict]) -> None:
         with temporary:
             json.dump(tasks, temporary, ensure_ascii=False, indent=2)
             temporary.write("\n")
+        if mode is not None:
+            os.chmod(temporary_path, mode)
         temporary_path.replace(path)
     finally:
         temporary_path.unlink(missing_ok=True)

@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -65,6 +67,17 @@ class TodoTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("invalid task file format", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_save_follows_symlink_and_preserves_permissions(self):
+        target = Path(self.directory.name) / "actual.json"
+        target.write_text("[]")
+        os.chmod(target, 0o644)
+        self.data_file.symlink_to(target)
+        result = self.run_command("add", "Buy milk")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.data_file.is_symlink())
+        self.assertEqual(json.loads(target.read_text())[0]["title"], "Buy milk")
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o644)
 
     def test_failed_write_preserves_existing_tasks(self):
         original = '[{"id": 1, "title": "Keep", "done": false}]\n'
