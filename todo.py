@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import tempfile
 from pathlib import Path
 
 
@@ -21,7 +22,17 @@ def load_tasks(path: Path) -> list[dict]:
 
 
 def save_tasks(path: Path, tasks: list[dict]) -> None:
-    path.write_text(json.dumps(tasks, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
+    )
+    temporary_path = Path(temporary.name)
+    try:
+        with temporary:
+            json.dump(tasks, temporary, ensure_ascii=False, indent=2)
+            temporary.write("\n")
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def main() -> None:

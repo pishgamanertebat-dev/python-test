@@ -4,6 +4,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from todo import save_tasks
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "todo.py"
@@ -62,6 +65,20 @@ class TodoTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("invalid task file format", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_failed_write_preserves_existing_tasks(self):
+        original = '[{"id": 1, "title": "Keep", "done": false}]\n'
+        self.data_file.write_text(original)
+
+        def interrupted_write(tasks, output, **kwargs):
+            output.write("partial data")
+            raise OSError("disk full")
+
+        with patch("todo.json.dump", side_effect=interrupted_write):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                save_tasks(self.data_file, [])
+        self.assertEqual(self.data_file.read_text(), original)
+        self.assertEqual(list(Path(self.directory.name).iterdir()), [self.data_file])
 
 
 if __name__ == "__main__":
