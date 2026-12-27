@@ -68,6 +68,19 @@ class TodoTests(unittest.TestCase):
                 self.assertIn("invalid task file format", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
 
+    def test_missing_parent_cannot_overwrite_existing_file(self):
+        self.data_file.write_text('[{"id": 1, "title": "Keep", "done": false}]')
+        original = self.data_file.read_text()
+        invalid_path = Path(self.directory.name) / "missing" / ".." / "tasks.json"
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--file", str(invalid_path), "add", "New"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("task directory does not exist", result.stderr)
+        self.assertEqual(self.data_file.read_text(), original)
+
     def test_save_follows_symlink_and_preserves_permissions(self):
         target = Path(self.directory.name) / "actual.json"
         target.write_text("[]")

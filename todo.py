@@ -9,6 +9,8 @@ from pathlib import Path
 
 
 def load_tasks(path: Path) -> list[dict]:
+    if not path.parent.is_dir():
+        raise OSError(f"task directory does not exist: {path.parent}")
     if not path.exists():
         return []
     tasks = json.loads(path.read_text(encoding="utf-8"))
