@@ -54,6 +54,15 @@ class TodoTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cannot read tasks", result.stderr)
 
+    def test_wrong_json_structure_is_reported(self):
+        for data in ('{"tasks": []}', '[{"id": 1}]'):
+            with self.subTest(data=data):
+                self.data_file.write_text(data)
+                result = self.run_command("list")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("invalid task file format", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

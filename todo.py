@@ -8,7 +8,16 @@ from pathlib import Path
 def load_tasks(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    tasks = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(tasks, list) or any(
+        not isinstance(task, dict)
+        or type(task.get("id")) is not int
+        or not isinstance(task.get("title"), str)
+        or type(task.get("done")) is not bool
+        for task in tasks
+    ):
+        raise ValueError("invalid task file format")
+    return tasks
 
 
 def save_tasks(path: Path, tasks: list[dict]) -> None:
